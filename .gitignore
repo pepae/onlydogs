@@ -1,0 +1,13 @@
+node_modules/
+.env
+*.log
+.DS_Store
+
+# Image generation files (dog images themselves are tracked)
+data/comfyui-workflows/
+data/generate-all.bat
+data/generate-all.ps1
+data/prompts.json
+scripts/generate-prompts.js
+scripts/setup-comfyui.js
+scripts/setup-workflows.bat

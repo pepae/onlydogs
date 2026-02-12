@@ -1,0 +1,27 @@
+{
+  "name": "onlydogs",
+  "version": "1.0.0",
+  "description": "Pay-to-decrypt dog pictures on Gnosis Chain",
+  "type": "module",
+  "scripts": {
+    "encrypt": "node scripts/encrypt-images.js",
+    "generate-prompts": "node scripts/generate-prompts.js",
+    "setup-comfyui": "node scripts/setup-comfyui.js",
+    "serve": "npx serve .",
+    "dev": "npx serve . -p 3000"
+  },
+  "dependencies": {
+    "@shutter-network/shutter-sdk": "^0.0.2",
+    "buffer": "^6.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "node-fetch": "^3.3.2",
+    "viem": "^2.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.2",
+    "playwright": "^1.58.1",
+    "sharp": "^0.33.0"
+  }
+}
