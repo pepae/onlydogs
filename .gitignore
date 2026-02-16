@@ -3,6 +3,10 @@ node_modules/
 *.log
 .DS_Store
 
+# Generated files
+data/identities.json
+encrypt-dogs.html
+
 # Image generation files (dog images themselves are tracked)
 data/comfyui-workflows/
 data/generate-all.bat

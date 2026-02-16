@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register Dog Identities</title>
+    <style>
+        body { 
+            font-family: system-ui, -apple-system, sans-serif; 
+            padding: 40px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { margin-bottom: 20px; }
+        .info { background: #dbeafe; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #0ea5e9; }
+        button { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            border: none; 
+            padding: 15px 30px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 16px;
+            font-weight: bold;
+            margin: 10px 5px;
+        }
+        button:hover { transform: translateY(-2px); transition: transform 0.2s; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .log { padding: 8px; margin: 5px 0; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 13px; }
+        .success { background: #dcfce7; color: #166534; font-weight: bold; }
+        .error { background: #fee2e2; color: #991b1b; font-weight: bold; }
+        .info-log { background: #dbeafe; color: #0369a1; }
+        .section { background: #f3f4f6; color: #374151; font-weight: bold; margin-top: 15px; }
+        .progress { background: #e0e7ff; padding: 15px; border-radius: 8px; margin: 20px 0; }
+        .progress-bar { background: #ddd; height: 30px; border-radius: 15px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 100%; transition: width 0.3s; text-align: center; line-height: 30px; color: white; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Register Dog Identities</h1>
+        <div class="info">
+            <strong>Configuration:</strong><br>
+            • WXDAI Contract: 0x18c8a7ec7897177e4529065a7e7b0878358b3bff<br>
+            • Recipient: 0x4533D16e20A0b1EA4D3d686A26F8c2627441a445<br>
+            • Amount: 0.002 WXDAI<br>
+            • Total Dogs: 30
+        </div>
+
+        <div>
+            <button onclick="registerOne()" id="registerOneBtn">Register First Dog (#1)</button>
+            <button onclick="registerAll()" id="registerAllBtn">Register All Dogs</button>
+            <button onclick="downloadIdentities()" id="downloadBtn" style="background: #10b981;" disabled>💾 Download identities.json</button>
+        </div>
+
+        <div class="progress" id="progressContainer" style="display: none;">
+            <div><strong>Progress:</strong> <span id="progressText">0 / 30</span></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar" style="width: 0%">0%</div>
+            </div>
+        </div>
+        
+        <div id="log"></div>
+    </div>
+
+    <script src="blst.js"></script>
+    <script type="module">
+        import * as shutterSDK from './shutter-sdk-browser.js';
+        
+        const listings = [
+  {
+    "id": 1,
+    "name": "Golden Buddy",
+    "description": "Golden Retriever puppy playing in green grass, photorealistic, natural lighting, happy expression",
+    "image": "dog-1_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 2,
+    "name": "Space Corgi",
+    "description": "Corgi wearing astronaut suit floating in space, digital art, vibrant colors, whimsical",
+    "image": "dog-2_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 3,
+    "name": "Beach Shiba",
+    "description": "Shiba Inu wearing sunglasses at the beach, sunset, palm trees, relaxed vibe, photography",
+    "image": "dog-3_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 4,
+    "name": "Ice Wolf",
+    "description": "Husky with blue eyes in snow, winter wonderland, cinematic lighting, majestic",
+    "image": "dog-4_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 5,
+    "name": "Sir Frenchie",
+    "description": "French Bulldog in a tuxedo sitting at fancy restaurant, sophisticated, oil painting style",
+    "image": "dog-5_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 6,
+    "name": "Highland Hunter",
+    "description": "Border Collie herding sheep in Scottish highlands, misty morning, atmospheric, landscape photography",
+    "image": "dog-6_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 7,
+    "name": "King Pugsley",
+    "description": "Pug wearing a crown on a throne, royal portrait, baroque style, dramatic lighting",
+    "image": "dog-7_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 8,
+    "name": "Chief Spots",
+    "description": "Dalmatian firefighter dog next to fire truck, heroic pose, children's book illustration",
+    "image": "dog-8_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 9,
+    "name": "Detective Bark",
+    "description": "Beagle detective with magnifying glass, noir style, black and white, vintage",
+    "image": "dog-9_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 10,
+    "name": "Officer Rex",
+    "description": "German Shepherd police K9 unit, professional, action shot, high detail",
+    "image": "dog-10_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 11,
+    "name": "Teacup Fluff",
+    "description": "Pomeranian in a teacup, kawaii style, pastel colors, adorable, anime inspired",
+    "image": "dog-11_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 12,
+    "name": "Moon Reacher",
+    "description": "Great Dane standing on hind legs reaching for moon, surrealist art, dreamlike",
+    "image": "dog-12_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 13,
+    "name": "Hot Dog",
+    "description": "Dachshund in a hot dog costume, funny, bright colors, meme-worthy, digital art",
+    "image": "dog-13_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 14,
+    "name": "Cloud Nine",
+    "description": "Samoyed smiling in flower field, spring, soft focus, peaceful, portrait photography",
+    "image": "dog-14_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 15,
+    "name": "The Guard",
+    "description": "Rottweiler bodyguard in sunglasses and suit, tough, urban setting, cinematic",
+    "image": "dog-15_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 16,
+    "name": "Wave Rider",
+    "description": "Australian Shepherd surfing on wave, action sports, vibrant sunset, dynamic composition",
+    "image": "dog-16_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 17,
+    "name": "Paris Tiny",
+    "description": "Chihuahua in a handbag in Paris, fashion photography, Eiffel Tower background, chic",
+    "image": "dog-17_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 18,
+    "name": "Alpine Hero",
+    "description": "Saint Bernard with rescue barrel in Alps mountains, heroic, winter scene, traditional",
+    "image": "dog-18_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 19,
+    "name": "Lab Genius",
+    "description": "Labrador Retriever scientist in lab coat with beakers, chemistry, educational, cartoon style",
+    "image": "dog-19_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 20,
+    "name": "Samurai Paws",
+    "description": "Akita samurai warrior, feudal Japan, cherry blossoms, ukiyo-e art style",
+    "image": "dog-20_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 21,
+    "name": "DJ Beats",
+    "description": "Boston Terrier DJ with headphones and turntables, neon lights, cyberpunk aesthetic",
+    "image": "dog-21_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 22,
+    "name": "Swiss Mountain",
+    "description": "Bernese Mountain Dog in Swiss Alps, cable car, alpine meadow, travel photography",
+    "image": "dog-22_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 23,
+    "name": "Spa Princess",
+    "description": "Maltese in a spa with cucumber eye masks, relaxation, luxury, soft pastel tones",
+    "image": "dog-23_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 24,
+    "name": "Champion",
+    "description": "Boxer champion with gold medal, victory pose, dramatic lighting, sports photography",
+    "image": "dog-24_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 25,
+    "name": "Runway Star",
+    "description": "Yorkshire Terrier fashionista on runway, haute couture, glamorous, vogue style",
+    "image": "dog-25_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 26,
+    "name": "Super Pup",
+    "description": "Pit Bull superhero with cape flying over city, comic book style, bold colors",
+    "image": "dog-26_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 27,
+    "name": "Pharaoh Hound",
+    "description": "Basenji ancient Egyptian dog with pyramids, hieroglyphics, golden hour, historical",
+    "image": "dog-27_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 28,
+    "name": "Wizard Woof",
+    "description": "Shetland Sheepdog wizard with magic wand and spell book, fantasy art, mystical",
+    "image": "dog-28_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 29,
+    "name": "Road King",
+    "description": "Bulldog biker with leather jacket and motorcycle, tough guy, vintage poster style",
+    "image": "dog-29_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  },
+  {
+    "id": 30,
+    "name": "Indie Musician",
+    "description": "Cocker Spaniel musician with guitar in coffee shop, indie aesthetic, warm lighting, cozy",
+    "image": "dog-30_00001_.png",
+    "price": "0.002",
+    "encryptedImage": null
+  }
+];
+        const registeredIdentities = [];
+
+        const API_KEY = 'ffef9470a40cb81d0b3aecec7b43ac2b3e9770f164e22314ec1f2146fbd55d67';
+        const CHIADO_API = 'https://shutter-api.chiado.staging.shutter.network/api';
+        const WXDAI_CONTRACT = '0x18c8a7ec7897177e4529065a7e7b0878358b3bff';
+        const RECIPIENT_ADDRESS = '0x4533D16e20A0b1EA4D3d686A26F8c2627441a445';
+        const AMOUNT_DECIMAL = 2000000000000000; // 0.002 WXDAI in wei (must be number, not string!)
+
+        function log(msg, type = 'info-log') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log ' + type;
+            entry.textContent = msg;
+            logDiv.appendChild(entry);
+            console.log(msg);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateProgress(current, total) {
+            const container = document.getElementById('progressContainer');
+            const text = document.getElementById('progressText');
+            const bar = document.getElementById('progressBar');
+            
+            container.style.display = 'block';
+            text.textContent = `${current} / ${total}`;
+            const percent = Math.round((current / total) * 100);
+            bar.style.width = percent + '%';
+            bar.textContent = percent + '%';
+        }
+
+        // Compile trigger definition using Shutter API (exactly like successful test)
+        async function compileTriggerDefinition() {
+            // Pad address to 32 bytes (64 hex chars)
+            const paddedAddress = '0x' + RECIPIENT_ADDRESS.slice(2).toLowerCase().padStart(64, '0');
+            
+            const body = {
+                contract: WXDAI_CONTRACT,
+                eventSig: 'Transfer(address indexed from, address indexed to, uint256 value)',
+                arguments: [
+                    {
+                        name: 'to',
+                        op: 'eq',
+                        bytes: paddedAddress
+                    },
+                    {
+                        name: 'value',
+                        op: 'gte',
+                        number: String(AMOUNT_DECIMAL)
+                    }
+                ]
+            };
+
+            const response = await fetch('/api/compile_event_trigger', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(body)
+            });
+
+            if (!response.ok) {
+                const error = await response.text();
+                throw new Error(`Failed to compile trigger: ${response.status} - ${error}`);
+            }
+
+            const data = await response.json();
+            return data.trigger_definition;
+        }
+
+        async function registerDogIdentity(dogIndex) {
+            const dog = listings[dogIndex];
+            log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, 'section');
+            log(`Registering Dog #${dogIndex + 1}: ${dog.name}`, 'section');
+            log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, 'section');
+            
+            try {
+                // Generate identity prefix (32 random bytes)
+                const identityPrefixArray = new Uint8Array(32);
+                crypto.getRandomValues(identityPrefixArray);
+                const identityPrefix = '0x' + Array.from(identityPrefixArray).map(b => b.toString(16).padStart(2, '0')).join('');
+                log(`   Identity Prefix: ${identityPrefix.substring(0, 20)}...`, 'info-log');
+                
+                // Compile trigger definition (via API like successful test)
+                log(`   Compiling trigger definition...`, 'info-log');
+                const triggerDef = await compileTriggerDefinition();
+                log(`   ✅ Trigger compiled: ${triggerDef.substring(0, 20)}...`, 'info-log');
+                
+                // Register with API (via local proxy to avoid CORS)
+                log('   📡 Calling /register_event_identity...', 'info-log');
+                const response = await fetch('/api/register_event_identity', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        identityPrefix: identityPrefix,
+                        triggerDefinition: triggerDef
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(`Registration failed: ${response.status} - ${error}`);
+                }
+                
+                const result = await response.json();
+                const message = result.message || result;
+                
+                log(`   ✅ Registration successful!`, 'success');
+                log(`   Identity: ${message.identity}`, 'success');
+                log(`   Eon: ${message.eon}`, 'success');
+                if (message.eon_key) {
+                    log(`   Eon Key: ${message.eon_key.substring(0, 20)}...`, 'success');
+                }
+                
+                // Store identity data
+                const identityData = {
+                    dogIndex,
+                    dogName: dog.name,
+                    identityPrefix,
+                    identity: message.identity,
+                    eon: message.eon,
+                    eonKey: message.eon_key || null,
+                    triggerDefinition: triggerDef,
+                    registeredAt: new Date().toISOString()
+                };
+                
+                registeredIdentities.push(identityData);
+                
+                // Enable download button if we have identities
+                document.getElementById('downloadBtn').disabled = false;
+                
+                return identityData;
+                
+            } catch (error) {
+                log(`   ❌ Registration failed: ${error.message}`, 'error');
+                console.error(error);
+                throw error;
+            }
+        }
+
+        window.registerOne = async function() {
+            const btn = document.getElementById('registerOneBtn');
+            btn.disabled = true;
+            
+            try {
+                await registerDogIdentity(0);
+                log(`\n🎉 First dog registered successfully!`, 'success');
+                log(`   You can now test payment/decryption or register all dogs.`, 'info-log');
+            } catch (error) {
+                log(`❌ Failed to register: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.registerAll = async function() {
+            const btn = document.getElementById('registerAllBtn');
+            const oneBtn = document.getElementById('registerOneBtn');
+            btn.disabled = true;
+            oneBtn.disabled = true;
+            
+            document.getElementById('log').innerHTML = '';
+            log('🔐 Starting bulk registration...', 'section');
+            log(`Total dogs to register: ${listings.length}\n`, 'info-log');
+            
+            let successCount = 0;
+            let errorCount = 0;
+            
+            for (let i = 0; i < listings.length; i++) {
+                try {
+                    await registerDogIdentity(i);
+                    successCount++;
+                    updateProgress(i + 1, listings.length);
+                    
+                    // Rate limiting: 2 second delay between registrations
+                    if (i < listings.length - 1) {
+                        log(`   ⏳ Waiting 2 seconds before next registration...\n`, 'info-log');
+                        await new Promise(resolve => setTimeout(resolve, 2000));
+                    }
+                    
+                } catch (error) {
+                    errorCount++;
+                    updateProgress(i + 1, listings.length);
+                }
+            }
+            
+            log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, 'section');
+            log(`✅ REGISTRATION COMPLETE!`, 'section');
+            log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, 'section');
+            log(`\n📊 Results:`, 'info-log');
+            log(`   ✅ Success: ${successCount}`, 'success');
+            if (errorCount > 0) {
+                log(`   ❌ Errors: ${errorCount}`, 'error');
+            }
+            log(`   Total Registered: ${registeredIdentities.length}\n`, 'info-log');
+            log(`💾 Click "Download identities.json" to save the identities`, 'info-log');
+            
+            btn.disabled = false;
+            oneBtn.disabled = false;
+        };
+
+        window.downloadIdentities = function() {
+            if (registeredIdentities.length === 0) {
+                alert('No identities to download!');
+                return;
+            }
+            
+            // Sort by dogIndex
+            const sorted = registeredIdentities.sort((a, b) => a.dogIndex - b.dogIndex);
+            
+            const json = JSON.stringify(sorted, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'identities.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            log(`\n💾 Downloaded identities.json with ${sorted.length} identities`, 'success');
+            log(`📁 Save this file as: data/identities.json`, 'info-log');
+        };
+    </script>
+</body>
+</html>

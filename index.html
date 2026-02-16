@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnlyDogs - Premium Dog NFTs</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐕</text></svg>">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        .dog-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s;
+        }
+        .dog-card:hover {
+            transform: translateY(-5px);
+        }
+        .dog-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            filter: blur(20px);
+            transition: filter 0.5s;
+        }
+        .dog-image.unlocked {
+            filter: blur(0);
+        }
+        .dog-info {
+            padding: 20px;
+        }
+        .dog-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .dog-description {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .dog-price {
+            font-size: 20px;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .unlock-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .unlock-btn:hover {
+            opacity: 0.9;
+        }
+        .unlock-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .status.locked { background: #fee2e2; color: #991b1b; }
+        .status.unlocking { background: #fef3c7; color: #92400e; }
+        .status.unlocked { background: #dcfce7; color: #166534; }
+        .wallet-info {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .connect-wallet-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 18px;
+            padding: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐕 OnlyDogs</h1>
+            <p>Premium AI-Generated Dog Art - Unlock with WXDAI on Chiado</p>
+        </div>
+
+        <div class="wallet-info" id="walletInfo">
+            <button class="connect-wallet-btn" onclick="connectWallet()">Connect Wallet</button>
+            <div id="walletAddress" style="display: none; margin-top: 10px;"></div>
+        </div>
+
+        <div class="loading" id="loading">Loading dogs...</div>
+        <div class="gallery" id="gallery"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.8.0/dist/web3.min.js"></script>
+    <script src="blst.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>

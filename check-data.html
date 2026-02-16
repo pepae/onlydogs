@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Current Data</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1e1e1e; color: #fff; }
+        .box { background: #2d2d2d; padding: 20px; margin: 20px 0; border-radius: 8px; }
+        .good { color: #00ff00; }
+        .bad { color: #ff4444; }
+        .warn { color: #ffaa00; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Current Data Check</h1>
+    <div id="output"></div>
+    
+    <script>
+        async function check() {
+            const output = document.getElementById('output');
+            
+            try {
+                // Load listings
+                const listingsResp = await fetch('/data/listings.json');
+                const listings = await listingsResp.json();
+                const firstDog = listings.listings[0];
+                
+                output.innerHTML += '<div class="box">';
+                output.innerHTML += '<h2>Current First Dog Data:</h2>';
+                output.innerHTML += `<div>Name: ${firstDog.name}</div>`;
+                output.innerHTML += `<div>Has identity: <span class="${firstDog.identity ? 'good' : 'bad'}">${!!firstDog.identity}</span></div>`;
+                output.innerHTML += `<div>Has eon: <span class="${firstDog.eon ? 'good' : 'bad'}">${!!firstDog.eon}</span></div>`;
+                output.innerHTML += `<div>Has eonKey: <span class="${firstDog.eonKey ? 'good' : 'bad'}">${!!firstDog.eonKey}</span></div>`;
+                output.innerHTML += `<div>Has encryptedImage: <span class="${firstDog.encryptedImage ? 'good' : 'bad'}">${!!firstDog.encryptedImage}</span></div>`;
+                
+                if (firstDog.identity) {
+                    output.innerHTML += `<div style="margin-top: 15px;">Identity: <span class="warn">${firstDog.identity}</span></div>`;
+                    output.innerHTML += `<div>Eon: <span class="warn">${firstDog.eon}</span></div>`;
+                }
+                
+                output.innerHTML += '</div>';
+                
+                // Try to check with Shutter API
+                if (firstDog.identity && firstDog.encryptedImage) {
+                    output.innerHTML += '<div class="box">';
+                    output.innerHTML += '<h2>Testing with Shutter API:</h2>';
+                    output.innerHTML += '<div class="warn">Sending decrypt request to test if identity is registered...</div>';
+                    
+                    const testResp = await fetch('/api/decrypt_commitment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            identity: firstDog.identity,
+                            encryptedCommitment: firstDog.encryptedImage.substring(0, 200),
+                            eon: firstDog.eon
+                        })
+                    });
+                    
+                    if (testResp.ok) {
+                        output.innerHTML += '<div class="good">✅ Identity IS registered with Shutter!</div>';
+                        output.innerHTML += '<div class="good">Your data is correct - the issue might be elsewhere</div>';
+                    } else {
+                        const error = await testResp.text();
+                        if (error.includes('identity has not been registerd yet')) {
+                            output.innerHTML += '<div class="bad">❌ Identity NOT registered with Shutter!</div>';
+                            output.innerHTML += '<div class="warn">⚠️  YOU NEED TO:</div>';
+                            output.innerHTML += '<div class="warn">1. Go to reset-and-register.html</div>';
+                            output.innerHTML += '<div class="warn">2. Click Register Identity</div>';
+                            output.innerHTML += '<div class="warn">3. Click Encrypt Image</div>';
+                            output.innerHTML += '<div class="warn">4. Download BOTH files</div>';
+                            output.innerHTML += '<div class="warn">5. REPLACE data/listings.json with the downloaded file</div>';
+                        } else {
+                            output.innerHTML += `<div class="warn">Got error: ${error}</div>`;
+                        }
+                    }
+                    output.innerHTML += '</div>';
+                }
+                
+            } catch (error) {
+                output.innerHTML += `<div class="box"><div class="bad">Error: ${error.message}</div></div>`;
+            }
+        }
+        
+        check();
+    </script>
+</body>
+</html>

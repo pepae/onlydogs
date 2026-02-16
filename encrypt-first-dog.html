@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Encrypt First Dog</title>
+    <style>
+        body { 
+            font-family: system-ui, -apple-system, sans-serif; 
+            padding: 40px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { margin-bottom: 20px; }
+        .info { background: #dbeafe; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #0ea5e9; }
+        button { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            border: none; 
+            padding: 15px 30px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 16px;
+            font-weight: bold;
+            margin: 10px 5px;
+        }
+        button:hover { transform: translateY(-2px); transition: transform 0.2s; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .log { padding: 8px; margin: 5px 0; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 13px; }
+        .success { background: #dcfce7; color: #166534; font-weight: bold; }
+        .error { background: #fee2e2; color: #991b1b; font-weight: bold; }
+        .info-log { background: #dbeafe; color: #0369a1; }
+        .section { background: #f3f4f6; color: #374151; font-weight: bold; margin-top: 15px; }
+        .code { background: #1e293b; color: #e2e8f0; padding: 15px; border-radius: 8px; margin: 10px 0; overflow-x: auto; font-family: 'Courier New', monospace; font-size: 11px; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Encrypt First Dog</h1>
+        <div class="info">
+            <strong>Quick Test Encryption:</strong><br>
+            This encrypts just the first dog (Golden Buddy) so you can test the full unlock flow.
+        </div>
+
+        <button onclick="encryptFirstDog()" id="encryptBtn">🔐 Encrypt First Dog</button>
+        <button onclick="downloadListings()" id="downloadBtn" style="background: #10b981;" disabled>💾 Download Updated listings.json</button>
+
+        <div id="log"></div>
+    </div>
+
+    <script src="blst.js"></script>
+    <script type="module">
+        import * as shutterSDK from './shutter-sdk-browser.js';
+        
+        let updatedListings = null;
+
+        function log(msg, type = 'info-log') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log ' + type;
+            entry.textContent = msg;
+            logDiv.appendChild(entry);
+            console.log(msg);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function showCode(label, data) {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.innerHTML = `<strong style="color: #374151;">${label}:</strong><div class="code">${data}</div>`;
+            logDiv.appendChild(entry);
+        }
+
+        window.encryptFirstDog = async function() {
+            const btn = document.getElementById('encryptBtn');
+            btn.disabled = true;
+            
+            try {
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'section');
+                log('🔐 ENCRYPTING FIRST DOG', 'section');
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'section');
+                
+                // Load identity
+                log('\\n📝 Loading identity data...', 'info-log');
+                const identityResponse = await fetch('/api/dog-identity/0');
+                if (!identityResponse.ok) {
+                    throw new Error('Identity not found. Please register the first dog first.');
+                }
+                const identity = await identityResponse.json();
+                log(`   Identity: ${identity.identity}`, 'success');
+                log(`   Eon: ${identity.eon}`, 'success');
+                log(`   Eon Key: ${identity.eonKey?.substring(0, 20)}...`, 'success');
+                
+                // Load listings
+                log('\\n📝 Loading listings...', 'info-log');
+                const listingsResponse = await fetch('/data/listings.json');
+                const listingsData = await listingsResponse.json();
+                const firstDog = listingsData.listings[0];
+                log(`   Dog: ${firstDog.name}`, 'info-log');
+                log(`   Image: ${firstDog.image}`, 'info-log');
+                
+                // Load image
+                log('\\n📝 Loading dog image...', 'info-log');
+                const imageResponse = await fetch('/images/dogs/' + firstDog.image);
+                const imageBlob = await imageResponse.blob();
+                const arrayBuffer = await imageBlob.arrayBuffer();
+                const imageBytes = new Uint8Array(arrayBuffer);
+                log(`   Image size: ${imageBytes.length} bytes`, 'info-log');
+                
+                // Convert to hex
+                log('\\n📝 Converting image to hex...', 'info-log');
+                const imageHex = '0x' + Array.from(imageBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+                log(`   Hex length: ${imageHex.length} characters`, 'info-log');
+                
+                // Generate sigma
+                log('\\n📝 Generating sigma...', 'info-log');
+                const sigmaArray = new Uint8Array(32);
+                crypto.getRandomValues(sigmaArray);
+                const sigma = '0x' + Array.from(sigmaArray).map(b => b.toString(16).padStart(2, '0')).join('');
+                log(`   Sigma: ${sigma.substring(0, 20)}...`, 'info-log');
+                
+                // Encrypt (using identity, not identityPrefix - same as successful test!)
+                log('\\n📝 Encrypting with Shutter SDK...', 'info-log');
+                log('   Using identity (not identityPrefix)', 'info-log');
+                const encrypted = await shutterSDK.encryptData(
+                    imageHex,
+                    identity.identity,
+                    identity.eonKey,
+                    sigma
+                );
+                
+                log('\\n✅ ENCRYPTION SUCCESSFUL!', 'success');
+                log(`   Encrypted data length: ${encrypted.length} characters`, 'success');
+                showCode('Encrypted Data (first 200 chars)', encrypted.substring(0, 200) + '...');
+                
+                // Update listings
+                log('\\n📝 Updating listings data...', 'info-log');
+                listingsData.listings[0].encryptedImage = encrypted;
+                updatedListings = listingsData;
+                
+                log('\\n✅ First dog encrypted successfully!', 'success');
+                log('   Click "Download Updated listings.json" to save', 'info-log');
+                
+                document.getElementById('downloadBtn').disabled = false;
+                
+            } catch (error) {
+                log(`\\n❌ Encryption failed: ${error.message}`, 'error');
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.downloadListings = function() {
+            if (!updatedListings) {
+                alert('No data to download!');
+                return;
+            }
+            
+            const json = JSON.stringify(updatedListings, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'listings.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            log('\\n💾 Downloaded listings.json', 'success');
+            log('📁 Save this file as: data/listings.json', 'info-log');
+            log('🎯 Then refresh the main app and unlock the first dog!', 'info-log');
+        };
+    </script>
+</body>
+</html>

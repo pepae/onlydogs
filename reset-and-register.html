@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset & Register First Dog</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .step {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .step-number {
+            font-weight: bold;
+            color: #667eea;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            margin: 10px 0;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #log {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 3px 0;
+        }
+        .success { color: #00ff00; }
+        .error { color: #ff4444; }
+        .info { color: #00aaff; }
+        .warning { color: #ffaa00; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐕 Reset & Register First Dog</h1>
+        <p class="subtitle">Complete fresh start - register and encrypt the first dog</p>
+        
+        <div class="step">
+            <span class="step-number">Step 1:</span> Register new identity with Shutter
+        </div>
+        <button id="registerBtn">🔐 Register Identity</button>
+        
+        <div class="step">
+            <span class="step-number">Step 2:</span> Encrypt dog image with the new identity
+        </div>
+        <button id="encryptBtn" disabled>🔒 Encrypt Image</button>
+        
+        <div class="step">
+            <span class="step-number">Step 3:</span> Download and save files
+        </div>
+        <button id="downloadIdentitiesBtn" disabled>📥 Download identities.json</button>
+        <button id="downloadListingsBtn" disabled>📥 Download listings.json</button>
+        
+        <div id="log"></div>
+    </div>
+
+    <script src="blst.js"></script>
+    <script type="module">
+        import * as shutterSDK from './shutter-sdk-browser.js';
+        
+        let registeredIdentity = null;
+        let encryptedImageData = null;
+        
+        const CHIADO_API = 'https://api.run.shutter.brainbot.com/staging/chiado';
+        const WXDAI_CONTRACT = '0x18c8a7ec7897177e4529065a7e7b0878358b3bff';
+        const RECIPIENT_ADDRESS = '0x4533D16e20A0b1EA4D3d686A26F8c2627441a445';
+        const AMOUNT_DECIMAL = 2000000000000000; // Must be number, not string!
+        
+        const listingsData = {
+            "id": 1,
+            "name": "Golden Buddy",
+            "description": "Golden Retriever puppy playing in green grass, photorealistic, natural lighting, happy expression",
+            "image": "dog-1_00001_.jpg",
+            "price": "0.002"
+        };
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        window.registerFirstDog = async function() {
+            const btn = document.getElementById('registerBtn');
+            btn.disabled = true;
+            
+            try {
+                log('🎲 Generating random identity prefix...', 'info');
+                const identityPrefixArray = new Uint8Array(32);
+                crypto.getRandomValues(identityPrefixArray);
+                const identityPrefix = '0x' + Array.from(identityPrefixArray).map(b => b.toString(16).padStart(2, '0')).join('');
+                log(`   ${identityPrefix.substring(0, 20)}...`, 'info');
+                
+                log('📝 Compiling trigger definition...', 'info');
+                const paddedAddress = '0x' + RECIPIENT_ADDRESS.slice(2).toLowerCase().padStart(64, '0');
+                const triggerBody = {
+                    contract: WXDAI_CONTRACT,
+                    eventSig: 'Transfer(address indexed from, address indexed to, uint256 value)',
+                    arguments: [
+                        { name: 'to', op: 'eq', bytes: paddedAddress },
+                        { name: 'value', op: 'gte', number: String(AMOUNT_DECIMAL) }
+                    ]
+                };
+                
+                const compileResp = await fetch('/api/compile_event_trigger', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(triggerBody)
+                });
+                
+                if (!compileResp.ok) {
+                    throw new Error(`Compile failed: ${await compileResp.text()}`);
+                }
+                
+                const { trigger_definition: triggerDef } = await compileResp.json();
+                log(`   ✅ Trigger: ${triggerDef.substring(0, 20)}...`, 'success');
+                
+                log('📡 Registering with Shutter API...', 'info');
+                const registerResp = await fetch('/api/register_event_identity', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        identityPrefix: identityPrefix,
+                        triggerDefinition: triggerDef
+                    })
+                });
+                
+                if (!registerResp.ok) {
+                    throw new Error(`Registration failed: ${await registerResp.text()}`);
+                }
+                
+                const result = await registerResp.json();
+                const message = result.message || result;
+                
+                registeredIdentity = {
+                    dogIndex: 0,
+                    dogName: listingsData.name,
+                    identityPrefix: identityPrefix,
+                    identity: message.identity,
+                    eon: message.eon,
+                    eonKey: message.eon_key,
+                    triggerDefinition: triggerDef,
+                    registeredAt: new Date().toISOString()
+                };
+                
+                log('✅ Registration successful!', 'success');
+                log(`   Identity: ${registeredIdentity.identity}`, 'success');
+                log(`   Eon: ${registeredIdentity.eon}`, 'success');
+                log(`   Eon Key: ${registeredIdentity.eonKey.substring(0, 20)}...`, 'success');
+                
+                document.getElementById('encryptBtn').disabled = false;
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                btn.disabled = false;
+            }
+        };
+        
+        window.encryptFirstDog = async function() {
+            if (!registeredIdentity) {
+                log('❌ No identity registered yet!', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('encryptBtn');
+            btn.disabled = true;
+            
+            try {
+                log('📷 Loading dog image...', 'info');
+                const response = await fetch('images/dogs/dog-1_00001_.jpg');
+                const blob = await response.blob();
+                const arrayBuffer = await blob.arrayBuffer();
+                const imageBytes = new Uint8Array(arrayBuffer);
+                const imageHex = '0x' + Array.from(imageBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+                log(`   Image size: ${imageBytes.length} bytes`, 'info');
+                
+                log('🎲 Generating random sigma...', 'info');
+                const sigmaArray = new Uint8Array(32);
+                crypto.getRandomValues(sigmaArray);
+                const sigma = '0x' + Array.from(sigmaArray).map(b => b.toString(16).padStart(2, '0')).join('');
+                
+                log('🔒 Encrypting with Shutter SDK...', 'info');
+                log(`   Using identity: ${registeredIdentity.identity}`, 'info');
+                log(`   Using eonKey: ${registeredIdentity.eonKey.substring(0, 20)}...`, 'info');
+                
+                const encryptedData = await shutterSDK.encryptData(
+                    imageHex,
+                    registeredIdentity.identity,
+                    registeredIdentity.eonKey,
+                    sigma
+                );
+                
+                encryptedImageData = encryptedData;
+                
+                log('✅ Encryption successful!', 'success');
+                log(`   Encrypted size: ${encryptedData.length} bytes`, 'info');
+                
+                document.getElementById('downloadIdentitiesBtn').disabled = false;
+                document.getElementById('downloadListingsBtn').disabled = false;
+                
+                log('', 'info');
+                log('⚠️  Next steps:', 'warning');
+                log('1. Click both download buttons below', 'warning');
+                log('2. Save identities.json to: data/identities.json', 'warning');
+                log('3. Save listings.json to: data/listings.json', 'warning');
+                log('4. Refresh your OnlyDogs page and try unlocking again!', 'warning');
+                
+            } catch (error) {
+                log(`❌ Encryption error: ${error.message}`, 'error');
+                btn.disabled = false;
+            }
+        };
+        
+        window.downloadIdentities = function() {
+            if (!registeredIdentity) return;
+            
+            const data = [registeredIdentity];
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'identities.json';
+            a.click();
+            
+            log('📥 Downloaded identities.json', 'success');
+            log('   Save to: data/identities.json', 'warning');
+        };
+        
+        window.downloadListings = function() {
+            if (!encryptedImageData) return;
+            
+            // Create listings array with 30 dogs, only first one encrypted
+            const listings = [];
+            for (let i = 1; i <= 30; i++) {
+                const dog = {
+                    id: i,
+                    name: i === 1 ? listingsData.name : `Dog ${i}`,
+                    description: i === 1 ? listingsData.description : `Description for dog ${i}`,
+                    image: `dog-${i}_00001_.${i === 1 ? 'jpg' : 'png'}`,
+                    price: "0.002",
+                    encryptedImage: i === 1 ? encryptedImageData : null
+                };
+                
+                // Add registration data for first dog
+                if (i === 1) {
+                    dog.identity = registeredIdentity.identity;
+                    dog.eon = registeredIdentity.eon;
+                    dog.eonKey = registeredIdentity.eonKey;
+                }
+                
+                listings.push(dog);
+            }
+            
+            const data = { listings };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'listings.json';
+            a.click();
+            
+            log('📥 Downloaded listings.json', 'success');
+            log('   Save to: data/listings.json', 'warning');
+        };
+        
+        log('Ready to start!', 'info');
+        log('Click "Register Identity" to begin', 'info');
+        
+        // Wire up buttons
+        document.getElementById('registerBtn').addEventListener('click', window.registerFirstDog);
+        document.getElementById('encryptBtn').addEventListener('click', window.encryptFirstDog);
+        document.getElementById('downloadIdentitiesBtn').addEventListener('click', window.downloadIdentities);
+        document.getElementById('downloadListingsBtn').addEventListener('click', window.downloadListings);
+    </script>
+</body>
+</html>

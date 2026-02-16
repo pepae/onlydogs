@@ -4,11 +4,10 @@
   "description": "Pay-to-decrypt dog pictures on Gnosis Chain",
   "type": "module",
   "scripts": {
-    "encrypt": "node scripts/encrypt-images.js",
-    "generate-prompts": "node scripts/generate-prompts.js",
-    "setup-comfyui": "node scripts/setup-comfyui.js",
-    "serve": "npx serve .",
-    "dev": "npx serve . -p 3000"
+    "start": "node scripts/proxy-server.js",
+    "test": "node scripts/test-with-playwright.js",
+    "register": "node scripts/register-all-dogs.js",
+    "encrypt": "node scripts/prepare-encryption.js"
   },
   "dependencies": {
     "@shutter-network/shutter-sdk": "^0.0.2",

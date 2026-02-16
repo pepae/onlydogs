@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Use Working Test Data</title>
+    <style>
+        body { font-family: system-ui; padding: 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 40px; border-radius: 15px; }
+        h1 { color: #667eea; }
+        .info { background: #dbeafe; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #0ea5e9; }
+        button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin: 10px 0; }
+        button:hover { transform: translateY(-2px); transition: 0.2s; }
+        .success { background: #dcfce7; color: #166534; padding: 20px; border-radius: 8px; margin: 15px 0; font-weight: bold; display: none; }
+        .success.show { display: block; }
+        pre { background: #1e1e1e; color: #00ff00; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✅ Use Working Test Data</h1>
+        
+        <div class="info">
+            <strong>The Problem:</strong> Your current identity isn't registered with Shutter.<br><br>
+            <strong>The Solution:</strong> Use the identity from test-wxdai-complete.html that we <strong>know works</strong> because we already proved the full flow!
+        </div>
+
+        <button onclick="useWorkingData()">📥 Generate listings.json with Working Data</button>
+        
+        <div class="success" id="success">
+            ✅ Success! Click button below to download
+        </div>
+        
+        <button id="downloadBtn" style="display:none" onclick="download()">💾 Download listings.json</button>
+        
+        <div id="output"></div>
+    </div>
+
+    <script>
+        // Working data from test-wxdai-complete.html - WE KNOW THIS WORKS!
+        const WORKING_DATA = {
+            identity: '0x3a3e3921d68ae39a264ffd5236a5da237b36d2f0971cd8677967474399ae4530',
+            eon: 10,
+            identityPrefix: '0x35bdd7aa28f9a8f21a1cfe45a951b4f0a044b261d5ba1c4dedfcb4f8efc49b3a',
+            eonKey: '0x8aa9a03913c5fd829a15d337358631c7b4ee72a1d44ec79ff1d5b22b8c204f2accc9f8e25a5565c1c537d48df503978212d771acb6f53d861d3d6cf9948d951dc82e0003bbd6923ff242c84a44c5e4a6674390e60be403234a6aefa3bac5ef54'
+        };
+
+        let generatedData = null;
+
+        async function useWorkingData() {
+            const output = document.getElementById('output');
+            output.innerHTML = '<pre>Loading current listings.json...</pre>';
+            
+            try {
+                // Load current listings
+                const resp = await fetch('/data/listings.json');
+                const data = await resp.json();
+                
+                output.innerHTML += '<pre>✅ Loaded current listings</pre>';
+                
+                // Now we need the encrypted image using this identity
+                // Let's load and encrypt the first dog image
+                output.innerHTML += '<pre>📷 Loading first dog image...</pre>';
+                
+                const imgResp = await fetch('images/dogs/dog-1_00001_.jpg');
+                const blob = await imgResp.blob();
+                const arrayBuffer = await blob.arrayBuffer();
+                const imageBytes = new Uint8Array(arrayBuffer);
+                const imageHex = '0x' + Array.from(imageBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+                
+                output.innerHTML += '<pre>✅ Loaded image (' + imageBytes.length + ' bytes)</pre>';
+                
+                // Generate sigma
+                output.innerHTML += '<pre>🎲 Generating random sigma...</pre>';
+                const sigmaArray = new Uint8Array(32);
+                crypto.getRandomValues(sigmaArray);
+                const sigma = '0x' + Array.from(sigmaArray).map(b => b.toString(16).padStart(2, '0')).join('');
+                
+                // Load SDK for encryption
+                output.innerHTML += '<pre>📦 Loading Shutter SDK...</pre>';
+                const shutterSDK = await import('./shutter-sdk-browser.js');
+                
+                // Encrypt with working identity
+                output.innerHTML += '<pre>🔒 Encrypting with WORKING identity...</pre>';
+                output.innerHTML += '<pre>   Identity: ' + WORKING_DATA.identity.substring(0, 30) + '...</pre>';
+                
+                const encryptedData = await shutterSDK.encryptData(
+                    imageHex,
+                    WORKING_DATA.identity,
+                    WORKING_DATA.eonKey,
+                    sigma
+                );
+                
+                output.innerHTML += '<pre>✅ Encryption complete! (' + encryptedData.length + ' chars)</pre>';
+                
+                // Update first dog in listings
+                data.listings[0].identity = WORKING_DATA.identity;
+                data.listings[0].eon = WORKING_DATA.eon;
+                data.listings[0].eonKey = WORKING_DATA.eonKey;
+                data.listings[0].encryptedImage = encryptedData;
+                
+                generatedData = data;
+                
+                output.innerHTML += '<pre>✅ Updated listings data with working identity!</pre>';
+                output.innerHTML += '<pre style="color: #00ff00; font-weight: bold;">READY TO DOWNLOAD!</pre>';
+                
+                document.getElementById('success').classList.add('show');
+                document.getElementById('downloadBtn').style.display = 'block';
+                
+            } catch (error) {
+                output.innerHTML += '<pre style="color: #ff4444;">❌ Error: ' + error.message + '</pre>';
+                console.error(error);
+            }
+        }
+
+        function download() {
+            if (!generatedData) return;
+            
+            const blob = new Blob([JSON.stringify(generatedData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'listings.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            alert('✅ Downloaded! Now:\n\n1. Replace data/listings.json with this file\n2. Refresh index.html\n3. Try unlocking Golden Buddy!\n\nThis identity is DEFINITELY registered and works!');
+        }
+    </script>
+    <script src="blst.js"></script>
+</body>
+</html>
